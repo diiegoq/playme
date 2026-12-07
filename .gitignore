@@ -1,0 +1,23 @@
+# Python-generated files
+__pycache__/
+*.py[oc]
+build/
+dist/
+wheels/
+*.egg-info
+
+# Virtual environments
+.venv
+
+/old-code
+
+# Local listening data and generated models
+/scrobbles.csv
+/src/artifacts/
+
+# Local secrets
+/.env
+
+# Agents
+.agents
+skills-lock.json

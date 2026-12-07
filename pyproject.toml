@@ -1,0 +1,21 @@
+[project]
+name = "playme"
+version = "0.1.0"
+description = "Add your description here"
+readme = "README.md"
+authors = [
+    { name = "diego", email = "94329728+diiegoq@users.noreply.github.com" }
+]
+requires-python = ">=3.12"
+dependencies = [
+    "gensim>=4.4.0",
+    "ipykernel>=7.2.0",
+    "pandas>=3.0.3",
+]
+
+[project.scripts]
+playme = "playme:main"
+
+[build-system]
+requires = ["uv_build>=0.12.21,<0.13.0"]
+build-backend = "uv_build"
