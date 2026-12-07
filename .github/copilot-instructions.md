@@ -1,25 +1,35 @@
 # Repository guidance
 
-## Project shape
+## Build, run, and validation
 
-- The root project is a Python 3.12+ package using the `src/` layout. The package is `src/untitled_playlist_app/`; its `main()` function is exposed by the `untitled-playlist-app` console command in `pyproject.toml`.
-- Dependencies and build configuration belong in the root `pyproject.toml`; use `uv` to manage the environment.
-- The root app is currently a minimal scaffold. `old-code/` is the ignored legacy application and a reference for product behavior, not part of the root package or its runtime.
+- Python is 3.12+; use `uv` for the environment and dependencies.
+- Install dependencies: `uv sync`
+- Run the current legacy CLI directly: `uv run python src\playme\main.py`
+- The package entry point declared in `pyproject.toml` is `playme = "playme:main"`; currently `playme.main()` only prints `Hello from playme`, not the recommendation CLI.
+- Build distributions: `uv build`
+- No test runner, test files, or lint configuration is currently defined. There is therefore no full-suite or single-test command.
+- `scrobbles.csv` and `src/artifacts/` are local/generated and ignored by Git; do not commit listening data or model/cache artifacts.
 
-## Product direction
+## Architecture
 
-- The first version is a personal, local CLI. It reads a Last.fm Data Export CSV supplied as a required file-path argument; expected fields are `utc_time`, `artist`, and `track`, with timestamps in `%d %b %Y, %H:%M` format.
-- On each run, prompt for an artist and/or track search. Match case-insensitive partial text without typo guessing; show choices when ambiguous and re-prompt when there are no matches.
-- Identify tracks by artist and title, ignoring case and surrounding whitespace. Ignore MusicBrainz IDs.
-- Recommendations are for playlist-making: candidates are other tracks found in the user's history. A candidate is in a seed track's listening neighborhood if it was scrobbled within 30 minutes before or after a seed scrobble. Count each candidate at most once per seed scrobble.
-- Rank the top 10 candidates, giving more weight to recent neighborhoods with a 90-day half-life; older evidence continues to count. Generate recommendations on demand and display a ranked list in the CLI, not a playlist file.
-- Keep listening history local. Do not upload it or add telemetry.
-- Later, Last.fm API retrieval should sync automatically when the CLI runs, initially fetch all available history, then cache locally and update incrementally. Use either API or CSV as the active source, not a merge. If API sync fails, use cached API history with a clear warning; if no cache exists, ask for a CSV path.
-- The legacy app in `old-code/` uses co-occurrence counts, cosine similarity, and Word2Vec. These are historical context, not requirements for the redesigned app.
+- `src/playme/main.py` is the working CLI implementation. It loads a fixed `scrobbles.csv`, prompts for artist and track text, resolves matches, then invokes all three recommendation implementations.
+- `cooccurrence.py` builds or caches an undirected track-neighbor dictionary in `src/artifacts/cooccurrence.pkl`.
+- `cosine_sim.py` converts co-occurrence counts into a dense NumPy matrix and ranks cosine similarity for the seed.
+- `song2vec.py` builds or loads a Gensim `Word2Vec` model from `src/artifacts/song2vec.model`; listening sessions are 30-minute windows and each track is encoded as `artist|||track`.
+- `__init__.py` is the installed-package entry surface, but it currently contains only a placeholder `main()`. Keep package wiring and the script entry point in mind when moving the legacy CLI into package modules.
+- `old-code/` is ignored and, where present locally, is historical reference only. The redesigned app in `src/playme/` is the runtime scope.
 
-## Commands
+## Repository conventions
 
-- Install/sync dependencies: `uv sync`
-- Run the app: `uv run untitled-playlist-app`
-- Build the package: `uv build`
-- No test suite, test runner, or lint configuration is currently defined, so there is no existing full-suite or single-test command.
+- Read `GLOSSARY.md` before domain changes. Use Listening history, Scrobble, Track, Seed track, Listening neighborhood, Candidate track, and Recommendation rather than the legacy "library", "song", "session", "result", or "similar song" terminology.
+- Product behavior takes precedence over legacy implementation:
+  - CSV input is intended to be a required file-path argument; expected fields are `utc_time`, `artist`, and `track`, with timestamps formatted as `%d %b %Y, %H:%M`.
+  - Track identity is artist plus title, normalized by case and surrounding whitespace; MusicBrainz IDs are ignored.
+  - Search is case-insensitive partial text with no typo guessing. Ambiguous matches need numbered choices; no-match searches re-prompt.
+  - Candidate evidence comes from the 30 minutes before and after each Seed track Scrobble, counting a Candidate at most once per Seed Scrobble.
+  - Recommendation ranking preserves the three legacy methods as separate top-10 lists: raw co-occurrence, cosine similarity, and Word2Vec. Recency weighting is deferred.
+  - Recommendations are generated on demand and printed in the CLI, not written to a playlist file.
+- Listening history is private and local; do not add upload or telemetry behavior. Later CSV/API source selection must use one active source, not merge sources, and cache/API fallback behavior should be explicit.
+- Issue specifications live under ignored `.scratch/<feature>/` using the local markdown conventions in `docs/agents/issue-tracker.md`. The specification is `spec.md`; implementation tickets are numbered `NN-<slug>.md` under `issues/`.
+- ADR decisions live under `docs/adr/`; consult them before changing a subsystem they cover.
+- The current modules use DataFrames and top-level cache/model files. Preserve that separation unless a change intentionally introduces a loader/repository layer.

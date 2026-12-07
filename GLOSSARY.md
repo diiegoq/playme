@@ -29,5 +29,5 @@ A **Track** in the **Listening history** that may be included in a recommendatio
 _Avoid_: result
 
 **Recommendation**:
-A **Candidate track** ranked for how often it appears in the **Listening neighborhood** of the **Seed track**, with more recent neighborhoods carrying more weight.
+A **Candidate track** ranked for how often it appears in the **Listening neighborhood** of the **Seed track**.
 _Avoid_: similar song
