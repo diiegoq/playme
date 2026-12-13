@@ -5,6 +5,7 @@ def test_cosine_excludes_normalized_seed_track():
     cooccurrence = {
         ("Seed", "Track"): {("Alpha", "A"): 1},
         ("Alpha", "A"): {("Seed", "Track"): 1},
+        (" seed ", " track "): {("Alpha", "A"): 1},
     }
 
     recommendations = get_cosine_similarity(
@@ -65,6 +66,16 @@ def test_cosine_omits_zero_length_vectors_and_non_finite_scores():
     assert ("Zero", "Candidate") not in recommendations
     assert get_cosine_similarity(
         {("Seed", "Track"): {}, ("Zero", "Candidate"): {}},
+        "Seed",
+        "Track",
+    ) == {}
+    assert get_cosine_similarity(
+        {
+            ("Seed", "Track"): {
+                ("NaN", "Candidate"): float("nan"),
+                ("Infinity", "Candidate"): float("inf"),
+            }
+        },
         "Seed",
         "Track",
     ) == {}
