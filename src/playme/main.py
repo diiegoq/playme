@@ -3,11 +3,11 @@ from pathlib import Path
 
 try:
     from .cosine_sim import get_cosine_similarity
-    from .song2vec import get_word2vec, decode
+    from .song2vec import get_word2vec
     from .cooccurrence import get_cooccurrence
 except ImportError:
     from cosine_sim import get_cosine_similarity
-    from song2vec import get_word2vec, decode
+    from song2vec import get_word2vec
     from cooccurrence import get_cooccurrence
 
 DATA_PATH = "scrobbles.csv"
@@ -112,7 +112,7 @@ def main():
         df, artist, track, DATA_PATH
     )
     cosine_similary_results = get_cosine_similarity(co_ocurrence_dict, artist, track)
-    word2vec_results = get_word2vec(df, artist, track)
+    word2vec_results = get_word2vec(df, artist, track, DATA_PATH)
 
     print(f"\n\nSeed: {artist} - {track}\n")
 
@@ -127,10 +127,12 @@ def main():
     else:
         print("  No cosine-similarity Candidates.")
 
-    print("\n=== Song2Vec ===")
-    for key, score in word2vec_results:
-        artist, track = decode(key)
-        print(f"  {artist} - {track}  ({score:.4f})")
+    print("\n=== Word2Vec ===")
+    if word2vec_results:
+        for artist, track in word2vec_results:
+            print(f"  {artist} - {track}")
+    else:
+        print("  No Word2Vec Candidates.")
 
 if __name__ == "__main__":
     main()
