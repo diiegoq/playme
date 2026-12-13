@@ -22,7 +22,7 @@ class FakeModel:
         self.wv = keyed_vectors
 
 
-def test_build_sessions_are_sorted_and_normalized(monkeypatch):
+def test_build_listening_windows_are_sorted_and_normalized(monkeypatch):
     captured = {}
 
     def fake_word2vec(*, sentences, vector_size, window, min_count, workers, sg):
@@ -90,7 +90,7 @@ def test_word2vec_excludes_seed_limits_ties_and_normalizes_candidates(tmp_path):
         " track ",
     )
 
-    assert recommendations == [
+    assert list(recommendations) == [
         ("Alpha", "A"),
         ("zulu", "z"),
     ]
@@ -106,7 +106,7 @@ def test_word2vec_returns_no_recommendations_when_seed_is_unavailable(tmp_path):
 
     recommendations = song2vec._rank_word2vec(fake_model, history, "Missing", "Track")
 
-    assert recommendations == []
+    assert recommendations == {}
 
 
 def test_word2vec_ranking_returns_at_most_ten_candidates():
@@ -131,7 +131,7 @@ def test_word2vec_ranking_returns_at_most_ten_candidates():
     recommendations = song2vec._rank_word2vec(fake_model, history, "Seed", "Track")
 
     assert len(recommendations) == 10
-    assert recommendations[0] == ("artist 00", "track 00")
+    assert list(recommendations)[0] == ("artist 00", "track 00")
 
 
 def test_word2vec_cache_reuse_requires_matching_csv_fingerprint(tmp_path, monkeypatch, capsys):
@@ -167,14 +167,14 @@ def test_word2vec_cache_reuse_requires_matching_csv_fingerprint(tmp_path, monkey
     monkeypatch.setattr(song2vec, "build_word2vec", fake_build)
     monkeypatch.setattr(song2vec.Word2Vec, "load", fake_load)
 
-    assert song2vec.get_word2vec(history, "Seed", "Track", csv_path, cache_path) == []
+    assert song2vec.get_word2vec(history, "Seed", "Track", csv_path, cache_path) == {}
     assert len(built) == 1
     assert "training Word2Vec model" in capsys.readouterr().out
 
-    assert song2vec.get_word2vec(history, "Seed", "Track", csv_path, cache_path) == []
+    assert song2vec.get_word2vec(history, "Seed", "Track", csv_path, cache_path) == {}
     assert len(loaded) == 1
     assert "loading Word2Vec model from cache" in capsys.readouterr().out
 
     csv_path.write_text("changed", encoding="utf-8")
-    assert song2vec.get_word2vec(history, "Seed", "Track", csv_path, cache_path) == []
+    assert song2vec.get_word2vec(history, "Seed", "Track", csv_path, cache_path) == {}
     assert len(built) == 2

@@ -26,7 +26,7 @@ def decode(value):
 
 
 def build_word2vec(df):
-    sessions = []
+    listening_windows = []
     current = []
     previous_time = None
 
@@ -36,16 +36,16 @@ def build_word2vec(df):
     )
     for timestamp, artist, track in events:
         if previous_time is not None and timestamp - previous_time > WINDOW:
-            sessions.append(current)
+            listening_windows.append(current)
             current = []
         current.append(encode(artist, track))
         previous_time = timestamp
 
     if current:
-        sessions.append(current)
+        listening_windows.append(current)
 
     return Word2Vec(
-        sentences=sessions,
+        sentences=listening_windows,
         vector_size=100,
         window=10,
         min_count=5,
@@ -77,14 +77,14 @@ def _display_names(df):
 def _rank_word2vec(model, df, artist_query, track_query):
     seed = encode(artist_query, track_query)
     if seed not in model.wv:
-        return []
+        return {}
 
     try:
         vocabulary = getattr(model.wv, "index_to_key", [])
         candidate_count = max(len(vocabulary), 10)
         similar = model.wv.most_similar(seed, topn=candidate_count)
     except (KeyError, AttributeError, TypeError):
-        return []
+        return {}
 
     display_names = _display_names(df)
     seed_identity = _normalize_track(artist_query, track_query)
@@ -102,13 +102,11 @@ def _rank_word2vec(model, df, artist_query, track_query):
         display = display_names.get(identity, (identity[0], identity[1]))
         ranked[identity] = (numeric_score, display)
 
-    return [
-        display
-        for _, display in sorted(
-            ranked.values(),
-            key=lambda item: (-item[0], item[1][0].casefold(), item[1][1].casefold()),
-        )[:10]
-    ]
+    ordered = sorted(
+        ranked.values(),
+        key=lambda item: (-item[0], item[1][0].casefold(), item[1][1].casefold()),
+    )
+    return {display: score for score, display in ordered[:10]}
 
 
 def _csv_fingerprint(csv_path):

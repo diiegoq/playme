@@ -129,8 +129,8 @@ def main():
 
     print("\n=== Word2Vec ===")
     if word2vec_results:
-        for artist, track in word2vec_results:
-            print(f"  {artist} - {track}")
+        for (artist, track), score in word2vec_results.items():
+            print(f"  {artist} - {track}  ({score:.4f})")
     else:
         print("  No Word2Vec Candidates.")
 
