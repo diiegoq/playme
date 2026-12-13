@@ -2,19 +2,22 @@
 
 playme helps you explore playlist ideas from your local Last.fm listening history. playme is Songzy 2.0; this update focuses on a smoother experience: easier Seed Track selection and clearer input and error messages.
 
-## The same recommendation models
+## What is improved
 
-Songzy keeps the three recommendation models and their separate top-10 lists:
+- **Seed Track selection:** enter partial artist and track text, search case-insensitively, and choose from a numbered list when matches are ambiguous.
+- **Clearer guidance:** missing fields, unmatched searches, invalid CSV paths, malformed timestamps, and invalid selections now produce explicit feedback.
+- **Useful context:** the selected Seed Track is confirmed and its Scrobble count is shown with the recommendations.
+- **Three recommendation views:** keep raw co-occurrence, cosine similarity, and Word2Vec rankings in separate top-10 lists.
 
-- raw co-occurrence
-- cosine similarity
-- Word2Vec
+## The recommendation models
 
-The focus of playme is the user experience around choosing a Seed Track and handling problems—not replacing or changing these models.
+playme keeps the Songzy model set intact:
 
-Choose a Seed Track from a Last.fm Data Export CSV to see each model's recommendations.
+1. **Co-occurrence** - ranks Candidate Tracks that frequently appear near the Seed Track in the listening neighborhood.
+2. **Cosine similarity** - compares Co-occurrence patterns in a dense similarity matrix.
+3. **Word2Vec** - learns relationships from listening-history windows and ranks tracks in the resulting vector space.
 
-Listening history stays local. The app does not upload data, create a playlist file, or contact the Last.fm API.
+The models are independent and may produce different top-10 recommendations. 
 
 ## Requirements
 
@@ -47,7 +50,9 @@ The current direct source-layout entry also exists for development:
 uv run python src\playme\main.py
 ```
 
-Enter both partial artist and track text. Partial matches ignore case and surrounding whitespace; no typo guessing is performed.
+## Choosing a Seed Track
+
+Enter both partial artist and track text. playme normalizes surrounding whitespace and case, but does not guess typos or perform fuzzy matching.
 
 If only one Track matches, it is selected automatically. If several Tracks match, choose one from a numbered list.
 The output also shows the Seed Track's total Scrobble count, helping indicate how much evidence is available.
@@ -71,6 +76,5 @@ The app prints separate co-occurrence, cosine-similarity, and Word2Vec rankings 
 ## Development
 
 ```bash
-uv run pytest -q
 uv build
 ```
