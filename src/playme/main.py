@@ -108,7 +108,9 @@ def main():
     df = load_data()
     artist, track = resolve_seed_track(df)
 
-    co_ocurrence_dict, co_ocurrence_results = get_cooccurrence(df, artist, track)
+    co_ocurrence_dict, co_ocurrence_results = get_cooccurrence(
+        df, artist, track, DATA_PATH
+    )
     cosine_similary_results = get_cosine_similarity(co_ocurrence_dict, artist, track)
     word2vec_results = get_word2vec(df, artist, track)
 
