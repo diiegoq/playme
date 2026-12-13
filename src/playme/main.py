@@ -1,8 +1,14 @@
 import pandas as pd
 from pathlib import Path
-from cosine_sim import get_cosine_similarity
-from song2vec import get_word2vec, decode
-from cooccurrence import get_cooccurrence
+
+try:
+    from .cosine_sim import get_cosine_similarity
+    from .song2vec import get_word2vec, decode
+    from .cooccurrence import get_cooccurrence
+except ImportError:
+    from cosine_sim import get_cosine_similarity
+    from song2vec import get_word2vec, decode
+    from cooccurrence import get_cooccurrence
 
 DATA_PATH = "scrobbles.csv"
 
@@ -31,18 +37,76 @@ def resolve_song(df, artist, track):
 
     return artist_name, track_name
 
+
+def find_track_matches(df, artist_query, track_query):
+    artist_query = str(artist_query).strip().casefold()
+    track_query = str(track_query).strip().casefold()
+
+    if not artist_query or not track_query:
+        return []
+
+    matches = {}
+    for artist, track in df[["artist", "track"]].itertuples(index=False, name=None):
+        display_artist = str(artist).strip()
+        display_track = str(track).strip()
+        normalized_artist = display_artist.casefold()
+        normalized_track = display_track.casefold()
+
+        if artist_query in normalized_artist and track_query in normalized_track:
+            key = (normalized_artist, normalized_track)
+            display = (display_artist, display_track)
+            if key not in matches or (display_artist.casefold(), display_track.casefold(), display_artist, display_track) < (
+                matches[key][0].casefold(),
+                matches[key][1].casefold(),
+                matches[key][0],
+                matches[key][1],
+            ):
+                matches[key] = display
+
+    return [matches[key] for key in sorted(matches)]
+
+
+def resolve_seed_track(df, input_fn=input, output_fn=print):
+    while True:
+        artist_query = input_fn("Artist: ")
+        track_query = input_fn("Track: ")
+        if not str(artist_query).strip() or not str(track_query).strip():
+            output_fn("Both artist and track text are required.")
+            continue
+
+        matches = find_track_matches(df, artist_query, track_query)
+        if not matches:
+            output_fn("No matching tracks found. Enter different artist and track text.")
+            continue
+
+        if len(matches) == 1:
+            seed = matches[0]
+        else:
+            output_fn("Multiple matching tracks:")
+            for index, (artist, track) in enumerate(matches, start=1):
+                output_fn(f"{index}. {artist} - {track}")
+
+            while True:
+                choice = input_fn("Choose a track number: ")
+                if not str(choice).strip().isdigit():
+                    output_fn("Enter a number from the displayed list.")
+                    continue
+
+                choice_index = int(choice)
+                if choice_index < 1 or choice_index > len(matches):
+                    output_fn("Enter a number from the displayed list.")
+                    continue
+
+                seed = matches[choice_index - 1]
+                break
+
+        output_fn(f"Seed track: {seed[0]} - {seed[1]}")
+        return seed
+
 def main():
 
     df = load_data()
-
-    artist_query = input("input artist: ") 
-    track_query = input("input song: ")
-
-    try: 
-        artist, track = resolve_song(df, artist_query, track_query)
-    except ValueError as e:
-        print(f"\n{e}")
-        return
+    artist, track = resolve_seed_track(df)
 
     co_ocurrence_dict, co_ocurrence_results = get_cooccurrence(df, artist, track)
     cosine_similary_results = get_cosine_similarity(co_ocurrence_dict, artist, track)
