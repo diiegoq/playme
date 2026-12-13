@@ -1,6 +1,6 @@
 import pandas as pd
 
-from playme.main import resolve_seed_track
+from playme.main import count_seed_scrobbles, resolve_seed_track
 
 
 def test_resolves_a_unique_seed_track_automatically():
@@ -51,3 +51,15 @@ def test_no_match_and_blank_searches_reprompt_until_a_track_resolves():
     assert seed == ("Radiohead", "Karma Police")
     assert "Both artist and track text are required." in output
     assert "No matching tracks found. Enter different artist and track text." in output
+
+
+def test_seed_scrobble_count_uses_normalized_artist_and_track_identity():
+    history = pd.DataFrame(
+        [
+            {"artist": "  Radiohead ", "track": "  Karma Police  ", "utc_time": "06 Dec 2026, 22:52"},
+            {"artist": "radiohead", "track": "karma police", "utc_time": "06 Dec 2026, 22:53"},
+            {"artist": "Radiohead", "track": "Creep", "utc_time": "06 Dec 2026, 22:54"},
+        ]
+    )
+
+    assert count_seed_scrobbles(history, "RADIOHEAD", "karma POLICE") == 2

@@ -1,5 +1,7 @@
-import pandas as pd
+import argparse
 from pathlib import Path
+
+import pandas as pd
 
 try:
     from .cosine_sim import get_cosine_similarity
@@ -10,14 +12,47 @@ except ImportError:
     from song2vec import get_word2vec
     from cooccurrence import get_cooccurrence
 
-DATA_PATH = "scrobbles.csv"
+DATA_PATH = Path("scrobbles.csv")
+REQUIRED_COLUMNS = {"utc_time", "artist", "track"}
 
-def load_data():
-    df = pd.read_csv(DATA_PATH)
 
-    df = df.drop(columns=['uts'])
-    df['utc_time'] = pd.to_datetime(df['utc_time'], format='%d %b %Y, %H:%M')
+def load_data(csv_path=DATA_PATH):
+    csv_path = Path(csv_path)
+    if not csv_path.exists():
+        raise ValueError(f"Listening history CSV not found: {csv_path}")
+    if not csv_path.is_file():
+        raise ValueError(f"Listening history CSV is not a file: {csv_path}")
 
+    try:
+        df = pd.read_csv(csv_path)
+    except (pd.errors.EmptyDataError, pd.errors.ParserError, UnicodeDecodeError, OSError) as error:
+        raise ValueError(f"Could not read Listening history CSV '{csv_path}': {error}") from error
+
+    missing = sorted(REQUIRED_COLUMNS - set(df.columns))
+    if missing:
+        raise ValueError(
+            "Listening history CSV is missing required fields: " + ", ".join(missing)
+        )
+
+    parsed_times = pd.to_datetime(
+        df["utc_time"],
+        format="%d %b %Y, %H:%M",
+        errors="coerce",
+    )
+    if parsed_times.isna().any():
+        raise ValueError(
+            "Listening history CSV contains invalid utc_time values; "
+            "expected %d %b %Y, %H:%M"
+        )
+
+    df = df.copy()
+    df["utc_time"] = parsed_times
+    df["artist"] = df["artist"].map(
+        lambda value: str(value).strip() if pd.notna(value) else ""
+    )
+    df["track"] = df["track"].map(
+        lambda value: str(value).strip() if pd.notna(value) else ""
+    )
     return df
 
 def resolve_song(df, artist, track):
@@ -103,36 +138,77 @@ def resolve_seed_track(df, input_fn=input, output_fn=print):
         output_fn(f"Seed track: {seed[0]} - {seed[1]}")
         return seed
 
-def main():
 
-    df = load_data()
-    artist, track = resolve_seed_track(df)
-
-    co_ocurrence_dict, co_ocurrence_results = get_cooccurrence(
-        df, artist, track, DATA_PATH
+def count_seed_scrobbles(df, artist, track):
+    artist_identity = str(artist).strip().casefold()
+    track_identity = str(track).strip().casefold()
+    return sum(
+        str(scrobble_artist).strip().casefold() == artist_identity
+        and str(scrobble_track).strip().casefold() == track_identity
+        for scrobble_artist, scrobble_track in df[
+            ["artist", "track"]
+        ].itertuples(index=False, name=None)
     )
-    cosine_similary_results = get_cosine_similarity(co_ocurrence_dict, artist, track)
-    word2vec_results = get_word2vec(df, artist, track, DATA_PATH)
 
-    print(f"\n\nSeed: {artist} - {track}\n")
 
-    print("=== Co-occurrence ===")
-    for (artist, track), count in list(co_ocurrence_results.items())[:10]:
-        print(f"  {artist} - {track}  ({count})")
+def run_cli(argv=None, input_fn=input, output_fn=print):
+    parser = argparse.ArgumentParser(
+        prog="playme",
+        description="Choose a Seed Track from local Last.fm Listening history.",
+    )
+    parser.add_argument(
+        "csv_path",
+        nargs="?",
+        default=str(DATA_PATH),
+        help="Last.fm CSV path (default: scrobbles.csv)",
+    )
+    args = parser.parse_args(argv)
 
-    print("\n=== Cosine Similarity ===")
-    if cosine_similary_results:
-        for (artist, track), score in list(cosine_similary_results.items())[:10]:
-            print(f"  {artist} - {track}  ({score:.4f})")
+    csv_path = Path(args.csv_path)
+    try:
+        df = load_data(csv_path)
+    except ValueError as error:
+        output_fn(f"Error: {error}")
+        return 1
+
+    artist, track = resolve_seed_track(df, input_fn=input_fn, output_fn=output_fn)
+    scrobble_count = count_seed_scrobbles(df, artist, track)
+    output_fn(f"Seed track Scrobble count: {scrobble_count}")
+
+    cooccurrence_dict, cooccurrence_results = get_cooccurrence(
+        df, artist, track, csv_path
+    )
+    cosine_similarity_results = get_cosine_similarity(cooccurrence_dict, artist, track)
+    word2vec_results = get_word2vec(df, artist, track, csv_path)
+
+    output_fn(f"\nSeed: {artist} - {track}\n")
+
+    output_fn("=== Co-occurrence ===")
+    if cooccurrence_results:
+        for (candidate_artist, candidate_track), count in list(cooccurrence_results.items())[:10]:
+            output_fn(f"  {candidate_artist} - {candidate_track}  ({count})")
     else:
-        print("  No cosine-similarity Candidates.")
+        output_fn("  No co-occurrence Candidates.")
 
-    print("\n=== Word2Vec ===")
+    output_fn("\n=== Cosine Similarity ===")
+    if cosine_similarity_results:
+        for (candidate_artist, candidate_track), score in list(cosine_similarity_results.items())[:10]:
+            output_fn(f"  {candidate_artist} - {candidate_track}  ({score:.4f})")
+    else:
+        output_fn("  No cosine-similarity Candidates.")
+
+    output_fn("\n=== Word2Vec ===")
     if word2vec_results:
-        for (artist, track), score in word2vec_results.items():
-            print(f"  {artist} - {track}  ({score:.4f})")
+        for (candidate_artist, candidate_track), score in list(word2vec_results.items())[:10]:
+            output_fn(f"  {candidate_artist} - {candidate_track}  ({score:.4f})")
     else:
-        print("  No Word2Vec Candidates.")
+        output_fn("  No Word2Vec Candidates.")
+
+    return 0
+
+
+def main(argv=None):
+    return run_cli(argv=argv)
 
 if __name__ == "__main__":
-    main()
+    raise SystemExit(main())

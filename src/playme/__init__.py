@@ -1,2 +1,4 @@
 def main() -> None:
-    print("Hello from playme")
+    from .main import main as run
+
+    raise SystemExit(run())

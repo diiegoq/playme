@@ -29,7 +29,13 @@ uv sync
 
 ## Run
 
-The application requires the path to a Last.fm Data Export CSV:
+By default, the application uses `scrobbles.csv` in the current project root:
+
+```bash
+uv run playme
+```
+
+You can also provide a different Last.fm Data Export CSV path:
 
 ```bash
 uv run playme "C:\path\to\scrobbles.csv"
@@ -44,6 +50,7 @@ uv run python src\playme\main.py
 Enter both partial artist and track text. Partial matches ignore case and surrounding whitespace; no typo guessing is performed.
 
 If only one Track matches, it is selected automatically. If several Tracks match, choose one from a numbered list.
+The output also shows the Seed Track's total Scrobble count, helping indicate how much evidence is available.
 
 ## CSV format
 
@@ -60,3 +67,10 @@ Timestamps use `%d %b %Y, %H:%M`, for example `06 Dec 2026, 22:52`.
 A Candidate Track is considered for a Seed Track when it was scrobbled within 30 minutes before or after any Scrobble of the Seed Track. A Candidate is counted once per Seed Track Scrobble.
 
 The app prints separate co-occurrence, cosine-similarity, and Word2Vec rankings with at most 10 entries. The Seed Track is excluded.
+
+## Development
+
+```bash
+uv run pytest -q
+uv build
+```
