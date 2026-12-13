@@ -121,8 +121,11 @@ def main():
         print(f"  {artist} - {track}  ({count})")
 
     print("\n=== Cosine Similarity ===")
-    for (artist, track), score in list(cosine_similary_results.items())[:10]:
-        print(f"  {artist} - {track}  ({score:.4f})")
+    if cosine_similary_results:
+        for (artist, track), score in list(cosine_similary_results.items())[:10]:
+            print(f"  {artist} - {track}  ({score:.4f})")
+    else:
+        print("  No cosine-similarity Candidates.")
 
     print("\n=== Song2Vec ===")
     for key, score in word2vec_results:
