@@ -1,12 +1,18 @@
 # playme
 
-playme creates playlist-making recommendations from your local Last.fm listening history.
+playme helps you explore playlist ideas from your local Last.fm listening history. playme is Songzy 2.0; this update focuses on a smoother experience: easier Seed Track selection and clearer input and error messages.
 
-Choose a Seed Track from a Last.fm Data Export CSV, then see three top-10 rankings:
+## The same recommendation models
+
+Songzy keeps the three recommendation models and their separate top-10 lists:
 
 - raw co-occurrence
 - cosine similarity
 - Word2Vec
+
+The focus of playme is the user experience around choosing a Seed Track and handling problems—not replacing or changing these models.
+
+Choose a Seed Track from a Last.fm Data Export CSV to see each model's recommendations.
 
 Listening history stays local. The app does not upload data, create a playlist file, or contact the Last.fm API.
 
@@ -53,10 +59,4 @@ Timestamps use `%d %b %Y, %H:%M`, for example `06 Dec 2026, 22:52`.
 
 A Candidate Track is considered for a Seed Track when it was scrobbled within 30 minutes before or after any Scrobble of the Seed Track. A Candidate is counted once per Seed Track Scrobble.
 
-The app prints separate co-occurrence, cosine-similarity, and Word2Vec rankings with at most 10 entries. The Seed Track is excluded. Equal scores are ordered by artist name, then track title.
-
-## Build
-
-```bash
-uv build
-```
+The app prints separate co-occurrence, cosine-similarity, and Word2Vec rankings with at most 10 entries. The Seed Track is excluded.
